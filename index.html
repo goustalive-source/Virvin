@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интерактивный тест по химии</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0ea5e9;
+            --primary-hover: #0284c7;
+            --bg-gradient: linear-gradient(135deg, #f0f9ff 0%, #cbebff 100%);
+            --card-bg: rgba(255, 255, 255, 0.85);
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --correct-bg: #dcfce7;
+            --correct-border: #22c55e;
+            --correct-text: #166534;
+            --wrong-bg: #fee2e2;
+            --wrong-border: #ef4444;
+            --wrong-text: #991b1b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: var(--bg-gradient);
+            background-attachment: fixed;
+            color: var(--text-main);
+            line-height: 1.6;
+            padding-bottom: 50px;
+        }
+
+        /* Прогресс-бар (закреплен сверху) */
+        .progress-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 8px;
+            background-color: rgba(255, 255, 255, 0.5);
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #38bdf8, #0284c7);
+            width: 0%;
+            transition: width 0.4s ease;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .header {
+            text-align: center;
+            padding: 40px 20px 20px;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: var(--primary-hover);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.05);
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .container {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Стили карточек вопросов (Glassmorphism) */
+        .question-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 16px;
+            padding: 25px 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeIn 0.5s forwards;
+        }
+
+        .question-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .question-title {
+            font-weight: 800;
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: var(--text-main);
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+        }
+
+        .question-number {
+            background-color: var(--primary);
+            color: white;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 800;
+        }
+
+        /* Стили вариантов ответов */
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-label {
+            display: flex;
+            align-items: center;
+            padding: 14px 18px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .option-label:hover {
+            border-color: #bae6fd;
+            background: #f8fafc;
+        }
+
+        /* Скрываем стандартный radio */
+        input[type="radio"] {
+            display: none;
+        }
+
+        /* Кастомный кружок */
+        .custom-radio {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #cbd5e1;
+            border-radius: 50%;
+            margin-right: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.2s ease;
+        }
+
+        .custom-radio::after {
+            content: '';
+            width: 10px;
+            height: 10px;
+            background: var(--primary);
+            border-radius: 50%;
+            transform: scale(0);
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* Состояние "Выбрано" */
+        input[type="radio"]:checked + .custom-radio {
+            border-color: var(--primary);
+        }
+
+        input[type="radio"]:checked + .custom-radio::after {
+            transform: scale(1);
+        }
+
+        input[type="radio"]:checked ~ .option-text {
+            font-weight: 600;
+            color: var(--primary-hover);
+        }
+
+        .option-label:has(input[type="radio"]:checked) {
+            border-color: var(--primary);
+            background: #f0f9ff;
+            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
+        }
+
+        .option-text {
+            font-size: 1.05rem;
+            transition: color 0.2s ease;
+        }
+
+        /* Кнопка отправки */
+        .submit-btn {
+            display: block;
+            width: 100%;
+            padding: 18px;
+            font-size: 1.3rem;
+            font-weight: 800;
+            font-family: inherit;
+            color: #fff;
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            margin-top: 30px;
+            box-shadow: 0 4px 15px rgba(14, 165, 233, 0.4);
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(14, 165, 233, 0.5);
+        }
+
+        .submit-btn:active {
+            transform: translateY(1px);
+        }
+
+        /* Результаты */
+        #result-container {
+            display: none;
+            text-align: center;
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            margin-top: 40px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: var(--bg-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            border: 8px solid white;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .score-text {
+            font-size: 2.8rem;
+            font-weight: 800;
+            color: var(--primary-hover);
+        }
+
+        #feedback-message {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 25px;
+        }
+
+        .restart-btn {
+            background: #94a3b8;
+            box-shadow: 0 4px 15px rgba(148, 163, 184, 0.4);
+        }
+        .restart-btn:hover {
+            background: #64748b;
+            box-shadow: 0 6px 20px rgba(148, 163, 184, 0.5);
+        }
+
+        /* Подсветка ответов после проверки */
+        .option-label.correct {
+            background-color: var(--correct-bg) !important;
+            border-color: var(--correct-border) !important;
+            color: var(--correct-text);
+        }
+        
+        .option-label.correct .custom-radio { border-color: var(--correct-border); }
+        .option-label.correct .custom-radio::after { background: var(--correct-border); transform: scale(1); }
+
+        .option-label.wrong {
+            background-color: var(--wrong-bg) !important;
+            border-color: var(--wrong-border) !important;
+            color: var(--wrong-text);
+            opacity: 0.8;
+        }
+
+        /* Адаптивность */
+        @media (max-width: 600px) {
+            h1 { font-size: 1.8rem; }
+            .question-card { padding: 20px 15px; }
+            .submit-btn { font-size: 1.1rem; padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="progress-container">
+    <div class="progress-bar" id="progress-bar"></div>
+</div>
+
+<div class="header">
+    <h1>Химия: Тепловые эффекты и скорость реакций</h1>
+    <div class="subtitle">Итоговый тест (20 вопросов)</div>
+</div>
+
+<div class="container">
+    <form id="quiz-form">
+        <!-- Генерация вопросов через JS для чистоты кода -->
+        <div id="questions-wrapper"></div>
+
+        <button type="button" class="submit-btn" id="submit-btn" onclick="checkAnswers()">Узнать свой результат</button>
+    </form>
+
+    <div id="result-container">
+        <h2>Тест завершен!</h2>
+        <div class="score-circle">
+            <div class="score-text" id="score-display">0</div>
+        </div>
+        <p>Итоговый балл (из 10)</p>
+        <p id="feedback-message"></p>
+        <button class="submit-btn restart-btn" onclick="location.reload()">Пройти тест заново</button>
+    </div>
+</div>
+
+<script>
+    // Массив с вопросами
+    const quizData = [
+        {
+            q: "Что называется тепловым эффектом химической реакции?",
+            options: [
+                { text: "Изменение концентрации веществ в единицу времени", value: "wrong" },
+                { text: "Количество теплоты, выделяющейся или поглощающейся в ходе превращения", value: "correct" },
+                { text: "Энергия, необходимая для разрыва связей", value: "wrong" }
+            ]
+        },
+        {
+            q: "Как называется уравнение химической реакции, в котором указано значение теплового эффекта?",
+            options: [
+                { text: "Кинетическое", value: "wrong" },
+                { text: "Термохимическое", value: "correct" },
+                { text: "Молекулярное", value: "wrong" }
+            ]
+        },
+        {
+            q: "Процесс разрыва химических связей в исходных веществах:",
+            options: [
+                { text: "Идет с затратой энергии (эндотермический)", value: "correct" },
+                { text: "Идет с выделением энергии (экзотермический)", value: "wrong" },
+                { text: "Не требует энергии", value: "wrong" }
+            ]
+        },
+        {
+            q: "Процесс образования новых химических связей в продуктах реакции:",
+            options: [
+                { text: "Идет с затратой энергии (эндотермический)", value: "wrong" },
+                { text: "Идет с выделением энергии (экзотермический)", value: "correct" },
+                { text: "Не сопровождается тепловым эффектом", value: "wrong" }
+            ]
+        },
+        {
+            q: "Почему в термохимических уравнениях обязательно указывают агрегатное состояние веществ?",
+            options: [
+                { text: "Чтобы правильно расставить коэффициенты", value: "wrong" },
+                { text: "Это правило ИЮПАК, не влияющее на расчеты", value: "wrong" },
+                { text: "Величина теплового эффекта зависит от агрегатного состояния", value: "correct" }
+            ]
+        },
+        {
+            q: "Какой прибор используется для экспериментального определения величины теплового эффекта реакции?",
+            options: [
+                { text: "Калориметр", value: "correct" },
+                { text: "Спектрометр", value: "wrong" },
+                { text: "Термометр", value: "wrong" }
+            ]
+        },
+        {
+            q: "Какие условия считаются стандартными для сравнения экспериментальных термохимических данных?",
+            options: [
+                { text: "100 кПа и 25 °C", value: "correct" },
+                { text: "101,3 кПа и 0 °C", value: "wrong" },
+                { text: "200 кПа и 20 °C", value: "wrong" }
+            ]
+        },
+        {
+            q: "Какова приблизительная калорийность жиров, согласно общепринятой диетологической практике?",
+            options: [
+                { text: "4 ккал/г", value: "wrong" },
+                { text: "9 ккал/г", value: "correct" },
+                { text: "15 ккал/г", value: "wrong" }
+            ]
+        },
+        {
+            q: "Что показывает скорость химической реакции?",
+            options: [
+                { text: "Изменение концентрации вступающего или образующегося вещества в единицу времени", value: "correct" },
+                { text: "Время, за которое реакция доходит до конца", value: "wrong" },
+                { text: "Объем выделившегося газа", value: "wrong" }
+            ]
+        },
+        {
+            q: "По какой формуле рассчитывается молярная концентрация вещества c(X)?",
+            options: [
+                { text: "c(X) = m(X) / V", value: "wrong" },
+                { text: "c(X) = n(X) / V", value: "correct" },
+                { text: "c(X) = n(X) * V", value: "wrong" }
+            ]
+        },
+        {
+            q: "Какой знак ставится в математическом выражении скорости реакции $v = \\pm \\Delta c / \\Delta t$, если расчет ведется по исходному веществу (реагенту)?",
+            options: [
+                { text: "Знак «минус», так как концентрация реагентов уменьшается", value: "correct" },
+                { text: "Знак «плюс», так как концентрация реагентов увеличивается", value: "wrong" },
+                { text: "Знак зависит от температуры", value: "wrong" }
+            ]
+        },
+        {
+            q: "Что такое энергия активации?",
+            options: [
+                { text: "Энергия, выделяющаяся в результате экзотермической реакции", value: "wrong" },
+                { text: "Минимальная энергия, необходимая для перевода частиц реагирующих веществ в активное состояние", value: "correct" },
+                { text: "Тепловой эффект эндотермической реакции", value: "wrong" }
+            ]
+        },
+        {
+            q: "Как скорость химической реакции зависит от величины энергии активации (Ea)?",
+            options: [
+                { text: "Чем меньше Ea, тем больше скорость реакции", value: "correct" },
+                { text: "Чем больше Ea, тем больше скорость реакции", value: "wrong" },
+                { text: "Скорость реакции не зависит от Ea", value: "wrong" }
+            ]
+        },
+        {
+            q: "К какому типу относится органическая реакция: CH₂=CH₂ + Br₂ → CH₂Br-CH₂Br?",
+            options: [
+                { text: "Замещения", value: "wrong" },
+                { text: "Отщепления", value: "wrong" },
+                { text: "Присоединения", value: "correct" }
+            ]
+        },
+        {
+            q: "К какому типу относится реакция: CH₄ + Cl₂ (свет) → CH₃Cl + HCl?",
+            options: [
+                { text: "Замещения", value: "correct" },
+                { text: "Изомеризации", value: "wrong" },
+                { text: "Разложения", value: "wrong" }
+            ]
+        },
+        {
+            q: "Что такое реакция изомеризации?",
+            options: [
+                { text: "Изменение строения молекулы органического соединения с сохранением её состава", value: "correct" },
+                { text: "Отщепление атомов от молекулы без разрыва связей C-C", value: "wrong" },
+                { text: "Взаимодействие вещества с кислородом", value: "wrong" }
+            ]
+        },
+        {
+            q: "Для инициации некоторых экзотермических реакций (например, чтобы зажечь спичку) требуется:",
+            options: [
+                { text: "Небольшое предварительное нагревание (для преодоления энергии активации)", value: "correct" },
+                { text: "Сильное охлаждение реагентов", value: "wrong" },
+                { text: "Добавление воды", value: "wrong" }
+            ]
+        },
+        {
+            q: "Изменяется ли скорость химической реакции по мере её протекания?",
+            options: [
+                { text: "Нет, скорость всегда постоянна", value: "wrong" },
+                { text: "Да, она изменяется (обычно уменьшается из-за расходования реагентов)", value: "correct" },
+                { text: "Да, она всегда только увеличивается", value: "wrong" }
+            ]
+        },
+        {
+            q: "Достаточно ли молекулам просто столкнуться друг с другом для протекания реакции?",
+            options: [
+                { text: "Да, любого столкновения достаточно", value: "wrong" },
+                { text: "Нет, частицы должны обладать энергией, достаточной для разрушения связей", value: "correct" },
+                { text: "Нет, они должны сталкиваться только в присутствии катализатора", value: "wrong" }
+            ]
+        },
+        {
+            q: "Какие факторы существенно влияют на скорость химической реакции?",
+            options: [
+                { text: "Концентрация реагентов, температура, наличие катализатора, площадь соприкосновения", value: "correct" },
+                { text: "Только агрегатное состояние продуктов реакции", value: "wrong" },
+                { text: "Только объем реакционного сосуда", value: "wrong" }
+            ]
+        }
+    ];
+
+    const wrapper = document.getElementById('questions-wrapper');
+    const progressBar = document.getElementById('progress-bar');
+    let answeredQuestions = new Set();
+
+    // Генерация HTML
+    quizData.forEach((qData, index) => {
+        const delay = index * 0.1; // Плавное появление
+        
+        // Перемешиваем варианты ответов (опционально)
+        const shuffledOptions = [...qData.options].sort(() => Math.random() - 0.5);
+
+        let optionsHtml = '';
+        shuffledOptions.forEach((opt, optIndex) => {
+            optionsHtml += `
+                <label class="option-label" for="q${index + 1}_opt${optIndex}">
+                    <input type="radio" name="q${index + 1}" id="q${index + 1}_opt${optIndex}" value="${opt.value}">
+                    <div class="custom-radio"></div>
+                    <span class="option-text">${opt.text}</span>
+                </label>
+            `;
+        });
+
+        const cardHtml = `
+            <div class="question-card" id="card-q${index + 1}" style="animation-delay: ${delay}s">
+                <div class="question-title">
+                    <span class="question-number">${index + 1}</span>
+                    ${qData.q}
+                </div>
+                <div class="options">
+                    ${optionsHtml}
+                </div>
+            </div>
+        `;
+        wrapper.innerHTML += cardHtml;
+    });
+
+    // Слушатель для прогресс-бара
+    document.querySelectorAll('input[type="radio"]').forEach(radio => {
+        radio.addEventListener('change', function() {
+            answeredQuestions.add(this.name);
+            const progress = (answeredQuestions.size / quizData.length) * 100;
+            progressBar.style.width = `${progress}%`;
+        });
+    });
+
+    // Функция проверки ответов
+    function checkAnswers() {
+        if (answeredQuestions.size < quizData.length) {
+            const confirmSubmit = confirm("Вы ответили не на все вопросы. Точно хотите завершить тест?");
+            if (!confirmSubmit) return;
+        }
+
+        let score = 0;
+        
+        // Блокируем форму
+        document.querySelectorAll('input[type="radio"]').forEach(input => {
+            input.disabled = true;
+        });
+
+        quizData.forEach((_, index) => {
+            const qNum = index + 1;
+            const selected = document.querySelector(`input[name="q${qNum}"]:checked`);
+            const allOptions = document.querySelectorAll(`input[name="q${qNum}"]`);
+            
+            // Сброс старых классов (если нужно)
+            allOptions.forEach(opt => {
+                opt.parentElement.classList.remove('correct', 'wrong');
+            });
+
+            // Находим правильный ответ в DOM
+            const correctInput = document.querySelector(`input[name="q${qNum}"][value="correct"]`);
+
+            if (selected) {
+                if (selected.value === "correct") {
+                    score += 0.5;
+                    selected.parentElement.classList.add('correct');
+                } else {
+                    selected.parentElement.classList.add('wrong');
+                    correctInput.parentElement.classList.add('correct');
+                }
+            } else {
+                correctInput.parentElement.classList.add('correct');
+            }
+        });
+
+        // Показ результатов
+        const resultContainer = document.getElementById('result-container');
+        const scoreDisplay = document.getElementById('score-display');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const submitBtn = document.getElementById('submit-btn');
+
+        resultContainer.style.display = 'block';
+        submitBtn.style.display = 'none';
+
+        // Анимация начисления баллов
+        let currentScore = 0;
+        const scoreInterval = setInterval(() => {
+            if (currentScore >= score) {
+                clearInterval(scoreInterval);
+                scoreDisplay.textContent = score;
+            } else {
+                currentScore += 0.5;
+                scoreDisplay.textContent = currentScore;
+            }
+        }, 50);
+
+        // Формирование обратной связи
+        if (score >= 9) {
+            feedbackMessage.innerHTML = "🏆 <b>Потрясающе!</b> Вы обладаете глубокими знаниями в термохимии и кинетике.";
+            feedbackMessage.style.color = "var(--correct-border)";
+        } else if (score >= 6) {
+            feedbackMessage.innerHTML = "👍 <b>Хорошая работа!</b> Базовые концепции усвоены, но есть куда расти.";
+            feedbackMessage.style.color = "#d97706"; // Оранжевый
+        } else {
+            feedbackMessage.innerHTML = "📚 <b>Нужно повторение.</b> Рекомендуем еще раз прочитать параграфы учебника.";
+            feedbackMessage.style.color = "var(--wrong-border)";
+        }
+
+        // Прокрутка вниз
+        setTimeout(() => {
+            resultContainer.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        }, 100);
+        
+        // Заполняем прогресс бар до 100% при сдаче
+        progressBar.style.width = '100%';
+        progressBar.style.background = 'var(--correct-border)';
+    }
+</script>
+
+</body>
+</html>
